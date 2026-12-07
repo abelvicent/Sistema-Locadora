@@ -51,3 +51,6 @@ Thumbs.db
 
 # ===== Variáveis de ambiente locais (senhas) =====
 .env
+
+# Logs do Java Upgrade
+/.github/java-upgrade/

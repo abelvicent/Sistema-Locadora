@@ -9,7 +9,9 @@ import com.locadora.repository.VeiculoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Regras de negócio de Veículo. */
 @Service
@@ -25,7 +27,11 @@ public class VeiculoService {
 
     @Transactional(readOnly = true)
     public List<VeiculoResponse> listar() {
-        return repository.findAll().stream().map(VeiculoResponse::from).toList();
+        List<VeiculoResponse> respostas = new ArrayList<>();
+        for (Veiculo veiculo : repository.findAll()) {
+            respostas.add(VeiculoResponse.from(veiculo));
+        }
+        return respostas;
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +84,6 @@ public class VeiculoService {
 
     /** Padroniza a placa: maiúsculas e sem hífen (ex.: abc-1234 → ABC1234). */
     private String normalizarPlaca(String placa) {
-        return placa.replace("-", "").toUpperCase();
+        return placa.replace("-", "").toUpperCase(Locale.ROOT);
     }
 }

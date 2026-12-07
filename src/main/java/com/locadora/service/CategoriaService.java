@@ -6,11 +6,13 @@ import com.locadora.dto.VeiculoResponse;
 import com.locadora.exception.RecursoNaoEncontradoException;
 import com.locadora.exception.RegraNegocioException;
 import com.locadora.model.Categoria;
+import com.locadora.model.Veiculo;
 import com.locadora.repository.CategoriaRepository;
 import com.locadora.repository.VeiculoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Regras de negócio de Categoria. */
@@ -27,7 +29,11 @@ public class CategoriaService {
 
     @Transactional(readOnly = true)
     public List<CategoriaResponse> listar() {
-        return repository.findAll().stream().map(CategoriaResponse::from).toList();
+        List<CategoriaResponse> respostas = new ArrayList<>();
+        for (Categoria categoria : repository.findAll()) {
+            respostas.add(CategoriaResponse.from(categoria));
+        }
+        return respostas;
     }
 
     @Transactional(readOnly = true)
@@ -38,7 +44,12 @@ public class CategoriaService {
     /** Lista os veículos de uma categoria (mostra o relacionamento UM-PARA-MUITOS). */
     @Transactional(readOnly = true)
     public List<VeiculoResponse> listarVeiculos(Long id) {
-        return buscarEntidade(id).getVeiculos().stream().map(VeiculoResponse::from).toList();
+        Categoria categoria = buscarEntidade(id);
+        List<VeiculoResponse> respostas = new ArrayList<>();
+        for (Veiculo veiculo : categoria.getVeiculos()) {
+            respostas.add(VeiculoResponse.from(veiculo));
+        }
+        return respostas;
     }
 
     @Transactional
