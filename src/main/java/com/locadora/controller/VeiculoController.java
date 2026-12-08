@@ -51,4 +51,17 @@ public class VeiculoController {
         service.excluir(id);
         return ResponseEntity.noContent().build();
     }
+
+    /** POST /veiculos/{id}/acessorios/{acessorioId} → vincula acessório (relacionamento N:N). */
+    @PostMapping("/{id}/acessorios/{acessorioId}")
+    public VeiculoResponse vincularAcessorio(@PathVariable Long id, @PathVariable Long acessorioId) {
+        return service.vincularAcessorio(id, acessorioId);
+    }
+
+    /** DELETE /veiculos/{id}/acessorios/{acessorioId} → desvincula acessório → 204. */
+    @DeleteMapping("/{id}/acessorios/{acessorioId}")
+    public ResponseEntity<Void> desvincularAcessorio(@PathVariable Long id, @PathVariable Long acessorioId) {
+        service.desvincularAcessorio(id, acessorioId);
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -4,6 +4,7 @@ import com.locadora.dto.VeiculoRequest;
 import com.locadora.dto.VeiculoResponse;
 import com.locadora.exception.RecursoNaoEncontradoException;
 import com.locadora.exception.RegraNegocioException;
+import com.locadora.model.Acessorio;
 import com.locadora.model.Veiculo;
 import com.locadora.repository.VeiculoRepository;
 import org.springframework.stereotype.Service;
@@ -11,27 +12,25 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
-/** Regras de negócio de Veículo. */
+/** Regras de negócio de Veículo (inclui vincular/desvincular acessórios). */
 @Service
 public class VeiculoService {
 
     private final VeiculoRepository repository;
     private final CategoriaService categoriaService;
+    private final AcessorioService acessorioService;
 
-    public VeiculoService(VeiculoRepository repository, CategoriaService categoriaService) {
+    public VeiculoService(VeiculoRepository repository, CategoriaService categoriaService,
+                          AcessorioService acessorioService) {
         this.repository = repository;
         this.categoriaService = categoriaService;
+        this.acessorioService = acessorioService;
     }
 
     @Transactional(readOnly = true)
     public List<VeiculoResponse> listar() {
-        List<VeiculoResponse> respostas = new ArrayList<>();
-        for (Veiculo veiculo : repository.findAll()) {
-            respostas.add(VeiculoResponse.from(veiculo));
-        }
-        return respostas;
+        return repository.findAll().stream().map(VeiculoResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -63,7 +62,31 @@ public class VeiculoService {
 
     @Transactional
     public void excluir(Long id) {
+        // Como Veiculo é o dono do @ManyToMany, o Hibernate apaga as linhas de veiculo_acessorio
         repository.delete(buscarEntidade(id));
+    }
+
+    /** POST /veiculos/{id}/acessorios/{acessorioId} */
+    @Transactional
+    public VeiculoResponse vincularAcessorio(Long veiculoId, Long acessorioId) {
+        Veiculo veiculo = buscarEntidade(veiculoId);
+        Acessorio acessorio = acessorioService.buscarEntidade(acessorioId);
+        if (veiculo.getAcessorios().contains(acessorio)) {
+            throw new RegraNegocioException("O acessório '" + acessorio.getNome() + "' já está vinculado a este veículo");
+        }
+        veiculo.adicionarAcessorio(acessorio);
+        return VeiculoResponse.from(veiculo);
+    }
+
+    /** DELETE /veiculos/{id}/acessorios/{acessorioId} */
+    @Transactional
+    public void desvincularAcessorio(Long veiculoId, Long acessorioId) {
+        Veiculo veiculo = buscarEntidade(veiculoId);
+        Acessorio acessorio = acessorioService.buscarEntidade(acessorioId);
+        if (!veiculo.getAcessorios().contains(acessorio)) {
+            throw new RegraNegocioException("O acessório '" + acessorio.getNome() + "' não está vinculado a este veículo");
+        }
+        veiculo.removerAcessorio(acessorio);
     }
 
     /** Copia os dados do DTO para a entidade (usado no criar e no atualizar). */
@@ -75,6 +98,16 @@ public class VeiculoService {
         veiculo.setCor(dto.cor());
         veiculo.setDisponivel(dto.disponivel() == null || dto.disponivel());
         veiculo.setCategoria(categoriaService.buscarEntidade(dto.categoriaId()));
+
+        // Se a lista de acessórios foi enviada, substitui os acessórios atuais
+        if (dto.acessorioIds() != null) {
+            for (Acessorio a : new ArrayList<>(veiculo.getAcessorios())) {
+                veiculo.removerAcessorio(a);
+            }
+            for (Long acessorioId : dto.acessorioIds()) {
+                veiculo.adicionarAcessorio(acessorioService.buscarEntidade(acessorioId));
+            }
+        }
     }
 
     private Veiculo buscarEntidade(Long id) {
@@ -84,6 +117,6 @@ public class VeiculoService {
 
     /** Padroniza a placa: maiúsculas e sem hífen (ex.: abc-1234 → ABC1234). */
     private String normalizarPlaca(String placa) {
-        return placa.replace("-", "").toUpperCase(Locale.ROOT);
+        return placa.replace("-", "").toUpperCase();
     }
 }

@@ -2,9 +2,13 @@ package com.locadora.model;
 
 import jakarta.persistence.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Veículo da frota.
  * - MUITOS-PARA-UM com Categoria (vários veículos pertencem a uma categoria).
+ * - MUITOS-PARA-MUITOS com Acessorio (tabela de junção veiculo_acessorio).
  */
 @Entity
 @Table(name = "veiculo")
@@ -37,6 +41,14 @@ public class Veiculo {
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
 
+    // @ManyToMany: lado dono; define a tabela de junção veiculo_acessorio.
+    @ManyToMany
+    @JoinTable(
+            name = "veiculo_acessorio",
+            joinColumns = @JoinColumn(name = "veiculo_id"),
+            inverseJoinColumns = @JoinColumn(name = "acessorio_id"))
+    private Set<Acessorio> acessorios = new HashSet<>();
+
     public Veiculo() {
     }
 
@@ -49,6 +61,18 @@ public class Veiculo {
         this.cor = cor;
         this.disponivel = disponivel;
         this.categoria = categoria;
+    }
+
+    /** Vincula um acessório mantendo os dois lados do relacionamento sincronizados. */
+    public void adicionarAcessorio(Acessorio acessorio) {
+        acessorios.add(acessorio);
+        acessorio.getVeiculos().add(this);
+    }
+
+    /** Desvincula um acessório mantendo os dois lados sincronizados. */
+    public void removerAcessorio(Acessorio acessorio) {
+        acessorios.remove(acessorio);
+        acessorio.getVeiculos().remove(this);
     }
 
     public Long getId() { return id; }
@@ -74,4 +98,7 @@ public class Veiculo {
 
     public Categoria getCategoria() { return categoria; }
     public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+
+    public Set<Acessorio> getAcessorios() { return acessorios; }
+    public void setAcessorios(Set<Acessorio> acessorios) { this.acessorios = acessorios; }
 }

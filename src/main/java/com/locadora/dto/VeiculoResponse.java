@@ -2,7 +2,10 @@ package com.locadora.dto;
 
 import com.locadora.model.Veiculo;
 
-/** Dados de Veículo devolvidos pela API (com a categoria resumida). */
+import java.util.Comparator;
+import java.util.List;
+
+/** Dados de Veículo devolvidos pela API (com categoria e acessórios resumidos). */
 public record VeiculoResponse(
         Long id,
         String placa,
@@ -12,11 +15,16 @@ public record VeiculoResponse(
         String cor,
         boolean disponivel,
         Long categoriaId,
-        String categoriaNome
+        String categoriaNome,
+        List<AcessorioResponse> acessorios
 ) {
     public static VeiculoResponse from(Veiculo v) {
+        List<AcessorioResponse> acessorios = v.getAcessorios().stream()
+                .map(AcessorioResponse::from)
+                .sorted(Comparator.comparing(AcessorioResponse::nome))
+                .toList();
         return new VeiculoResponse(
                 v.getId(), v.getPlaca(), v.getModelo(), v.getMarca(), v.getAno(), v.getCor(),
-                v.isDisponivel(), v.getCategoria().getId(), v.getCategoria().getNome());
+                v.isDisponivel(), v.getCategoria().getId(), v.getCategoria().getNome(), acessorios);
     }
 }

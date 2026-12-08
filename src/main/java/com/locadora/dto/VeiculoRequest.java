@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 /** Dados recebidos para criar/atualizar um Veículo. */
 public record VeiculoRequest(
         @NotBlank(message = "A placa é obrigatória")
@@ -34,6 +36,9 @@ public record VeiculoRequest(
         Boolean disponivel,
 
         @NotNull(message = "O ID da categoria é obrigatório")
-        Long categoriaId
+        Long categoriaId,
+
+        /** Opcional: IDs dos acessórios do veículo. */
+        List<Long> acessorioIds
 ) {
 }
