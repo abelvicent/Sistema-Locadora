@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Locadora de Veículos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f3f6f9;
+            color: #24313d;
+        }
+
+        header {
+            background: #174a72;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 25px auto;
+            padding: 0 16px;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: #236b9b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 14px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .painel {
+            background: white;
+            border: 1px solid #d9e1e8;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+
+        h2 {
+            color: #174a72;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #bdc9d3;
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 11px;
+            border-bottom: 1px solid #d9e1e8;
+        }
+
+        th {
+            background: #edf3f7;
+        }
+
+        .tabela-wrap {
+            overflow-x: auto;
+        }
+
+        .perigo {
+            background: #b93838;
+        }
+
+        .secundario {
+            background: #687985;
+        }
+
+        #mensagem {
+            margin: 12px 0;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Locadora de Veículos</h1>
+    <p>Sistema de gerenciamento de veículos e clientes</p>
+</header>
+
+<main>
+nav id="abas">
+        <button data-entidade="clientes">Clientes</button>
+        <button data-entidade="cnhs">CNHs</button>
+        <button data-entidade="categorias">Categorias</button>
+        <button data-entidade="veiculos">Veículos</button>
+        <button data-entidade="acessorios">Acessórios</button>
+    </nav>
+    <section class="painel">
+        <h2 id="titulo-form">Cadastrar cliente</h2>
+
+        <form id="formulario"></form>
+
+        <div id="mensagem"></div>
+    </section>
+    <section class="painel">
+        <h2 id="titulo-lista">Registros cadastrados</h2>
+
+        <div class="tabela-wrap">
+            <table>
+                <thead id="cabecalho"></thead>
+                <tbody id="corpo"></tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+<script>
+const API = "http://localhost:8080";
+const configuracoes = {
+    clientes: {
+        titulo: "Cliente",
+        plural: "Clientes",
+        campos: [
+            ["nome", "Nome", "text", true],
+            ["cpf", "CPF", "text", true],
+            ["email", "E-mail", "email", true],
+            ["telefone", "Telefone", "text", true]
+        ],
+        colunas: ["id", "nome", "cpf", "email", "telefone"]
+    },
+    cnhs: {
+        titulo: "CNH",
+        plural: "CNHs",
+        campos: [
+            ["numero", "Número", "text", true],
+            ["categoria", "Categoria da CNH", "text", true],
+            ["dataValidade", "Data de validade", "date", true],
+            ["clienteId", "ID do cliente", "number", true]
+        ],
+        colunas: ["id", "numero", "categoria", "dataValidade", "clienteId"]
+    },
+    categorias: {
+        titulo: "Categoria",
+        plural: "Categorias",
+        campos: [
+            ["nome", "Nome", "text", true],
+            ["descricao", "Descrição", "text", false],
+            ["valorDiaria", "Valor da diária", "number", true]
+        ],
+        colunas: ["id", "nome", "descricao", "valorDiaria"]
+    },
+    veiculos: {
+        titulo: "Veículo",
+        plural: "Veículos",
+        campos: [
+            ["placa", "Placa", "text", true],
+            ["modelo", "Modelo", "text", true],
+            ["marca", "Marca", "text", true],
+            ["ano", "Ano", "number", true],
+            ["cor", "Cor", "text", false],
+            ["disponivel", "Disponível (true/false)", "text", false],
+            ["categoriaId", "ID da categoria", "number", true]
+        ],
+        colunas: [
+            "id", "placa", "modelo", "marca",
+            "ano", "cor", "disponivel", "categoriaId"
+        ]
+    },
+    acessorios: {
+        titulo: "Acessório",
+        plural: "Acessórios",
+        campos: [
+            ["nome", "Nome", "text", true],
+            ["valorAdicional", "Valor adicional", "number", true]
+        ],
+        colunas: ["id", "nome", "valorAdicional"]
+    }
+};
+let entidadeAtual = "clientes";
+let idEmEdicao = null;
+
+function mostrarMensagem(texto, erro = false) {
+    const elemento = document.getElementById("mensagem");
+
+    elemento.textContent = texto;
+    elemento.style.color = erro ? "#b42318" : "#187044";
+}
+function criarFormulario() {
+    const config = configuracoes[entidadeAtual];
+    document.getElementById("titulo-form").textContent =
+        (idEmEdicao ? "Editar " : "Cadastrar ") + config.titulo;
+    document.getElementById("titulo-lista").textContent =
+        config.plural + " cadastrados";
+    const formulario = document.getElementById("formulario");
+    formulario.innerHTML = "";
+    config.campos.forEach(([nome, rotulo, tipo, obrigatorio]) => {
+        const label = document.createElement("label");
+        label.textContent = rotulo;
+        const input = document.createElement("input");
+        input.name = nome;
+        input.type = tipo;
+        input.required = obrigatorio;
+        if (tipo === "number") {
+            input.step = "0.01";
+        }
+        label.appendChild(input);
+        formulario.appendChild(label);
+
+    });
+
+    const acoes = document.createElement("div");
+    const salvar = document.createElement("button");
+    salvar.type = "submit";
+    salvar.textContent = idEmEdicao ? "Salvar edição" : "Cadastrar";
+    acoes.appendChild(salvar);
+    if (idEmEdicao) {
+        const cancelar = document.createElement("button");
+        cancelar.type = "button";
+        cancelar.className = "secundario";
+        cancelar.textContent = "Cancelar";
+
+        cancelar.onclick = () => {
+            idEmEdicao = null;
+            criarFormulario();
+        };
+        acoes.appendChild(cancelar);
+    }
+    formulario.appendChild(acoes);
+}
+async function requisicao(url, opcoes = {}) {
+    const resposta = await fetch(url, {
+        ...opcoes,
+        headers: {
+            "Content-Type": "application/json",
+            ...(opcoes.headers || {})
+        }
+    });
+    if (!resposta.ok) {
+        throw new Error("Erro HTTP " + resposta.status);
+    }
+    if (resposta.status === 204) {
+        return null;
+    }
+    const texto = await resposta.text();
+
+    return texto ? JSON.parse(texto) : null;
+}
+async function listar() {
+    try {
+        const dados = await requisicao(
+            `${API}/${entidadeAtual}`
+        );
+        const lista = Array.isArray(dados) ? dados : [];
+        const config = configuracoes[entidadeAtual];
+        document.getElementById("cabecalho").innerHTML =
+            "<tr>" +
+            config.colunas.map(coluna => `<th>${coluna}</th>`).join("") +
+            "<th>Ações</th></tr>";
+        const corpo = document.getElementById("corpo");
+        corpo.innerHTML = "";
+        lista.forEach(item => {
+            const linha = document.createElement("tr");
+            config.colunas.forEach(coluna => {
+                const celula = document.createElement("td");
+                celula.textContent = item[coluna] ?? "";
+                linha.appendChild(celula);
+
+            });
+
+            const acoes = document.createElement("td");
+            const editar = document.createElement("button");
+            editar.textContent = "Editar";
+            editar.onclick = () => editarRegistro(item);
+            const excluir = document.createElement("button");
+            excluir.textContent = "Excluir";
+            excluir.className = "perigo";
+            excluir.onclick = () => excluirRegistro(item.id);
+            acoes.append(editar, excluir);
+            linha.appendChild(acoes);
+            corpo.appendChild(linha);
+
+        });
+        mostrarMensagem(`${lista.length} registro(s) encontrado(s).`);
+    } catch (erro) {
+        mostrarMensagem(
+            "Não foi possível carregar os registros: " + erro.message,
+            true
+        );
+    }
+}
+function editarRegistro(item) {
+    idEmEdicao = item.id;
+    criarFormulario();
+    const formulario = document.getElementById("formulario");
+    configuracoes[entidadeAtual].campos.forEach(([nome]) => {
+        const campo = formulario.elements[nome];
+        if (campo && item[nome] != null) {
+            campo.value = item[nome];
+        }
+    });
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+async function excluirRegistro(id) {
+    if (!confirm("Deseja realmente excluir este registro?")) {
+        return;
+    }
+    try {
+        await requisicao(
+            `${API}/${entidadeAtual}/${id}`,
+            { method: "DELETE" }
+        );
+       mostrarMensagem("Registro excluído com sucesso.");
+        listar();
+    } catch (erro) {
+        mostrarMensagem(
+            "Erro ao excluir: " + erro.message,
+            true
+        );
+    }
+}
+document.getElementById("formulario").addEventListener(
+    "submit",
+    async function(evento) {
+
+        evento.preventDefault();
+
+        const config = configuracoes[entidadeAtual];
+
+        const dados = {};
+
+        config.campos.forEach(([nome, rotulo, tipo]) => {
+
+            const valor = evento.target.elements[nome].value;
+
+            if (valor === "") {
+                dados[nome] = null;
+            } else if (tipo === "number") {
+                dados[nome] = Number(valor);
+            } else if (nome === "disponivel") {
+                dados[nome] = valor.toLowerCase() === "true";
+            } else {
+                dados[nome] = valor;
+            }
+
+        });
+
+        const url = idEmEdicao
+            ? `${API}/${entidadeAtual}/${idEmEdicao}`
+            : `${API}/${entidadeAtual}`;
+
+        try {
+
+            await requisicao(url, {
+                method: idEmEdicao ? "PUT" : "POST",
+                body: JSON.stringify(dados)
+            });
+
+            mostrarMensagem(
+                idEmEdicao
+                    ? "Registro atualizado com sucesso."
+                    : "Registro cadastrado com sucesso."
+            );
+
+            idEmEdicao = null;
+
+            criarFormulario();
+
+            listar();
+
+        } catch (erro) {
+
+            mostrarMensagem(
+                "Erro ao salvar: " + erro.message,
+                true
+            );
+
+        }
+
+    }
+);
+
+document.getElementById("abas").addEventListener(
+    "click",
+    function(evento) {
+
+        const botao = evento.target.closest("button[data-entidade]");
+
+        if (!botao) return;
+
+        entidadeAtual = botao.dataset.entidade;
+
+        idEmEdicao = null;
+
+        criarFormulario();
+
+        listar();
+
+    }
+);
+
+criarFormulario();
+listar();
+
+</script>
+
+</body>
+</html>
