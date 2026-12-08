@@ -117,7 +117,7 @@
 </header>
 
 <main>
-nav id="abas">
+    <nav id="abas">
         <button data-entidade="clientes">Clientes</button>
         <button data-entidade="cnhs">CNHs</button>
         <button data-entidade="categorias">Categorias</button>
@@ -144,7 +144,8 @@ nav id="abas">
 
 </main>
 <script>
-const API = "http://localhost:8080";
+// Endereço da API: vazio = mesmo servidor que entrega esta página (http://localhost:8080)
+const API = "";
 const configuracoes = {
     clientes: {
         titulo: "Cliente",
@@ -265,7 +266,16 @@ async function requisicao(url, opcoes = {}) {
         }
     });
     if (!resposta.ok) {
-        throw new Error("Erro HTTP " + resposta.status);
+        // Mostra a mensagem em português enviada pelo GlobalExceptionHandler
+        let mensagem = "Erro HTTP " + resposta.status;
+        try {
+            const erro = await resposta.json();
+            if (erro.mensagem) mensagem = erro.mensagem;
+            if (erro.campos) mensagem += " - " + Object.values(erro.campos).join("; ");
+        } catch (e) {
+            // resposta sem JSON: mantém a mensagem padrão
+        }
+        throw new Error(mensagem);
     }
     if (resposta.status === 204) {
         return null;

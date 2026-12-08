@@ -1,0 +1,220 @@
+### Locadora de Veículos - exemplos de requisições
+### Use no IntelliJ (HTTP Client) ou VS Code (extensão REST Client).
+### Dica: execute na ordem — alguns exemplos usam IDs criados nos anteriores.
+
+@baseUrl = http://localhost:8080
+
+# ===================== CLIENTES E CNHS (1:1) =====================
+
+### Listar clientes
+GET {{baseUrl}}/clientes
+
+### Buscar cliente por ID
+GET {{baseUrl}}/clientes/1
+
+### Criar cliente
+POST {{baseUrl}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "Diego Rocha",
+  "cpf": "444.555.666-77",
+  "email": "diego@email.com",
+  "telefone": "(85) 97777-0000"
+}
+
+### Atualizar cliente
+PUT {{baseUrl}}/clientes/4
+Content-Type: application/json
+
+{
+  "nome": "Diego Rocha Silva",
+  "cpf": "444.555.666-77",
+  "email": "diego.silva@email.com",
+  "telefone": "(85) 97777-0001"
+}
+
+### ERRO 400 - dados inválidos
+POST {{baseUrl}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "",
+  "cpf": "123",
+  "email": "nao-e-email"
+}
+
+### ERRO 404 - cliente inexistente
+GET {{baseUrl}}/clientes/999
+
+### Listar CNHs
+GET {{baseUrl}}/cnhs
+
+### Buscar CNH por ID
+GET {{baseUrl}}/cnhs/1
+
+### Criar CNH (cliente sem CNH)
+POST {{baseUrl}}/cnhs
+Content-Type: application/json
+
+{
+  "numero": "98765432100",
+  "categoria": "B",
+  "dataValidade": "2030-01-31",
+  "clienteId": 4
+}
+
+### Atualizar CNH
+PUT {{baseUrl}}/cnhs/1
+Content-Type: application/json
+
+{
+  "numero": "12345678901",
+  "categoria": "AB",
+  "dataValidade": "2031-05-10",
+  "clienteId": 1
+}
+
+### Excluir CNH
+DELETE {{baseUrl}}/cnhs/4
+
+### Criar CNH novamente para o cliente 4
+POST {{baseUrl}}/cnhs
+Content-Type: application/json
+
+{
+  "numero": "98765432111",
+  "categoria": "B",
+  "dataValidade": "2030-01-31",
+  "clienteId": 4
+}
+
+### Excluir cliente (a CNH é excluída junto - cascade)
+DELETE {{baseUrl}}/clientes/4
+
+# ===================== CATEGORIAS =====================
+
+### Listar categorias
+GET {{baseUrl}}/categorias
+
+### Buscar categoria por ID
+GET {{baseUrl}}/categorias/1
+
+### Veículos da categoria (1:N)
+GET {{baseUrl}}/categorias/2/veiculos
+
+### Criar categoria
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{
+  "nome": "Luxo",
+  "descricao": "Veículos premium",
+  "valorDiaria": 499.9
+}
+
+### Atualizar categoria
+PUT {{baseUrl}}/categorias/4
+Content-Type: application/json
+
+{
+  "nome": "Luxo",
+  "descricao": "Veículos premium e esportivos",
+  "valorDiaria": 549.9
+}
+
+### Excluir categoria (sem veículos)
+DELETE {{baseUrl}}/categorias/4
+
+### ERRO 400 - excluir categoria com veículos
+DELETE {{baseUrl}}/categorias/1
+
+# ===================== VEÍCULOS =====================
+
+### Listar veículos
+GET {{baseUrl}}/veiculos
+
+### Buscar veículo por ID
+GET {{baseUrl}}/veiculos/1
+
+### Criar veículo
+POST {{baseUrl}}/veiculos
+Content-Type: application/json
+
+{
+  "placa": "XYZ9A87",
+  "modelo": "HB20",
+  "marca": "Hyundai",
+  "ano": 2024,
+  "cor": "Azul",
+  "disponivel": true,
+  "categoriaId": 1,
+  "acessorioIds": [
+    1,
+    3
+  ]
+}
+
+### Atualizar veículo
+PUT {{baseUrl}}/veiculos/1
+Content-Type: application/json
+
+{
+  "placa": "ABC1D23",
+  "modelo": "Mobi Like",
+  "marca": "Fiat",
+  "ano": 2023,
+  "cor": "Branco",
+  "disponivel": false,
+  "categoriaId": 1
+}
+
+### Vincular acessório (N:N)
+POST {{baseUrl}}/veiculos/2/acessorios/3
+
+### Desvincular acessório (N:N)
+DELETE {{baseUrl}}/veiculos/2/acessorios/3
+
+### Excluir veículo
+DELETE {{baseUrl}}/veiculos/2
+
+### ERRO 400 - placa duplicada
+POST {{baseUrl}}/veiculos
+Content-Type: application/json
+
+{
+  "placa": "ABC1D23",
+  "modelo": "Uno",
+  "marca": "Fiat",
+  "ano": 2020,
+  "categoriaId": 1
+}
+
+# ===================== ACESSÓRIOS =====================
+
+### Listar acessórios
+GET {{baseUrl}}/acessorios
+
+### Buscar acessório por ID
+GET {{baseUrl}}/acessorios/1
+
+### Criar acessório
+POST {{baseUrl}}/acessorios
+Content-Type: application/json
+
+{
+  "nome": "Rack de bicicleta",
+  "valorAdicional": 35.0
+}
+
+### Atualizar acessório
+PUT {{baseUrl}}/acessorios/5
+Content-Type: application/json
+
+{
+  "nome": "Rack de bicicleta",
+  "valorAdicional": 40.0
+}
+
+### Excluir acessório
+DELETE {{baseUrl}}/acessorios/5
